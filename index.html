@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>정책브리핑 보도자료 뷰어</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --border: #e5e7eb;
+    --text: #111827;
+    --text-sub: #6b7280;
+    --primary: #2563eb;
+    --primary-soft: #eff6ff;
+    --shadow: 0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06);
+    --shadow-lg: 0 12px 32px rgba(16,24,40,.18);
+    --radius: 12px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
+                 "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 24px 20px;
+  }
+  .header-inner {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+  h1 {
+    margin: 0 0 6px;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+  .subtitle {
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 24px;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+  .search-box {
+    position: relative;
+    flex: 1 1 280px;
+    min-width: 220px;
+  }
+  .search-box input {
+    width: 100%;
+    padding: 11px 14px 11px 40px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font-size: 14px;
+    color: var(--text);
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search-box input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37,99,235,.15);
+  }
+  .search-box svg {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-sub);
+  }
+
+  .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-sub);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all .15s;
+    user-select: none;
+  }
+  .chip:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .chip.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+  }
+
+  .meta-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    color: var(--text-sub);
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 18px 16px;
+    cursor: pointer;
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+  }
+  .card:hover {
+    transform: translateY(-2px);
+    border-color: #cbd5e1;
+    box-shadow: 0 6px 16px rgba(16,24,40,.08);
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 12px;
+    font-weight: 500;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    white-space: nowrap;
+  }
+  .date {
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.45;
+    margin: 0 0 10px;
+    color: var(--text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .card-body {
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.6;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin: 0;
+  }
+
+  .empty, .loading {
+    text-align: center;
+    padding: 80px 20px;
+    color: var(--text-sub);
+    font-size: 14px;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+  }
+  .btn:hover { background: #1d4ed8; }
+  .btn:active { transform: scale(.98); }
+  .btn.secondary {
+    background: var(--surface);
+    color: var(--primary);
+  }
+  .btn.secondary:hover { background: var(--primary-soft); }
+  .btn.ghost {
+    background: var(--surface);
+    color: var(--text-sub);
+    border-color: var(--border);
+  }
+  .btn.ghost:hover { border-color: #cbd5e1; color: var(--text); }
+
+  /* Report */
+  .modal-wide { max-width: 760px; }
+  .report-section { margin-bottom: 26px; }
+  .report-section:last-child { margin-bottom: 0; }
+  .report-h {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    margin: 0 0 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .summary-card {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 14px;
+    text-align: center;
+  }
+  .summary-num {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+    line-height: 1.1;
+  }
+  .summary-lbl {
+    font-size: 12px;
+    color: var(--text-sub);
+    margin-top: 4px;
+  }
+
+  .chart-row {
+    display: grid;
+    grid-template-columns: 140px 1fr 36px;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+  .chart-label { color: var(--text); }
+  .chart-track {
+    height: 18px;
+    background: #f1f5f9;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .chart-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #2563eb);
+    border-radius: 6px;
+    transition: width .3s ease-out;
+  }
+  .chart-val {
+    text-align: right;
+    color: var(--text-sub);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .kw-cloud {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .kw-pill {
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .kw-pill .ct { color: var(--text-sub); margin-left: 4px; font-weight: 400; }
+
+  .top-item {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 14px;
+    margin-bottom: 10px;
+  }
+  .top-item:last-child { margin-bottom: 0; }
+  .top-item-head {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    margin-bottom: 6px;
+    flex-wrap: wrap;
+  }
+  .top-item-title {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 4px 0 6px;
+  }
+  .top-item-body {
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.6;
+  }
+  .rank-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .report-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15,23,42,.55);
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+    z-index: 100;
+    overflow-y: auto;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal {
+    background: var(--surface);
+    border-radius: 16px;
+    max-width: 640px;
+    width: 100%;
+    box-shadow: var(--shadow-lg);
+    padding: 28px 28px 24px;
+    position: relative;
+    animation: pop .18s ease-out;
+  }
+  @keyframes pop {
+    from { transform: translateY(8px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal-close {
+    position: absolute;
+    top: 14px;
+    right: 14px;
+    background: transparent;
+    border: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-sub);
+    font-size: 20px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background .15s;
+  }
+  .modal-close:hover { background: #f3f4f6; }
+  .modal-meta {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .modal-title {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.4;
+    margin: 0 0 18px;
+    padding-right: 28px;
+    color: var(--text);
+  }
+  .modal-content {
+    font-size: 15px;
+    line-height: 1.75;
+    color: #374151;
+    white-space: pre-wrap;
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 18px; }
+    .container { padding: 16px; }
+    .modal { padding: 22px 20px 18px; }
+    .modal-title { font-size: 17px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <h1>정책브리핑 보도자료</h1>
+      <div class="subtitle">대한민국 정부 부처 보도자료 모음</div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="toolbar">
+      <div class="search-box">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>
+        </svg>
+        <input id="search" type="text" placeholder="제목·본문·부처에서 검색..." />
+      </div>
+    </div>
+    <div class="filter-group" id="filters"></div>
+
+    <div class="meta-row">
+      <span id="count">불러오는 중...</span>
+      <button class="btn" id="reportBtn" type="button">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="9" y1="14" x2="15" y2="14"/>
+          <line x1="9" y1="18" x2="13" y2="18"/>
+        </svg>
+        리포트 생성
+      </button>
+    </div>
+
+    <div id="list" class="grid"></div>
+    <div id="empty" class="empty" style="display:none">검색 결과가 없습니다.</div>
+    <div id="loading" class="loading">데이터를 불러오는 중...</div>
+  </main>
+
+  <script type="application/json" id="bootstrap-data">
+[
+  {"id":1,"title":"과기정통부, 6G 핵심기술 개발에 2025년 1,200억원 투입","date":"2025-03-03","ministry":"과학기술정보통신부","content":"과학기술정보통신부는 6세대(6G) 이동통신 핵심기술 확보를 위해 올해 1,200억원 규모의 연구개발 예산을 투입한다고 3일 밝혔다. 이번 사업은 테라헤르츠 대역 통신, 지능형 무선접속, 양자암호 통신 등 차세대 네트워크 기술 분야에 집중 지원될 예정이다. 정부는 2028년까지 6G 표준화 선도국 진입을 목표로 산학연 협력체계를 강화할 계획이다. 또한 국제 표준화 기구 활동을 적극 지원해 한국 기업의 기술 주도권 확보를 뒷받침한다."},
+  {"id":2,"title":"기재부, 1분기 국세수입 전년동기 대비 4.2% 증가","date":"2025-03-05","ministry":"기획재정부","content":"기획재정부는 2025년 1분기 국세수입이 102조원으로 전년 동기 대비 4조 1,000억원(4.2%) 증가했다고 발표했다. 법인세와 소득세가 기업 실적 회복과 고용 증가로 안정적인 흐름을 보였으며, 부가가치세도 소비 회복세에 힘입어 증가했다. 다만 자산시장 관련 세수는 부동산 거래 위축으로 다소 부진한 모습을 나타냈다. 정부는 하반기 세입 여건을 면밀히 점검하면서 재정의 지속가능성을 확보해 나갈 방침이다."},
+  {"id":3,"title":"산업부, 미국 관세 조치 대응 민관 합동 비상대책반 가동","date":"2025-03-07","ministry":"산업통상자원부","content":"산업통상자원부는 미국의 철강·알루미늄 관세 부과 조치에 대응하기 위해 민관 합동 비상대책반을 본격 가동한다고 7일 밝혔다. 대책반은 업계 피해 현황을 실시간 점검하고, 수출시장 다변화와 협력국 공조 방안을 마련할 예정이다. 또한 미국 측과의 통상 협상 채널을 강화해 우리 기업의 부담을 최소화할 계획이다. 정부는 피해 기업에 대한 무역금융과 세제 지원도 신속히 검토하기로 했다."},
+  {"id":4,"title":"고용부, 청년일자리도약장려금 지원기업 확대","date":"2025-03-10","ministry":"고용노동부","content":"고용노동부는 청년 정규직 채용 기업에 지원하는 '청년일자리도약장려금'의 지원 대상을 5인 이상 중소·중견기업으로 확대한다고 밝혔다. 기업은 청년 1인당 최대 1,200만원의 인건비를 2년간 지원받을 수 있으며, 올해 총 9만명의 청년 채용을 지원할 계획이다. 특히 지역 주력산업 분야와 신산업 분야 채용에는 우대 혜택이 부여된다. 신청은 워크넷 누리집을 통해 상시 접수한다."},
+  {"id":5,"title":"국토부, 노후 공공임대주택 그린리모델링 본격 추진","date":"2025-03-12","ministry":"국토교통부","content":"국토교통부는 준공 15년이 경과한 노후 공공임대주택을 대상으로 그린리모델링 사업을 본격 추진한다고 12일 발표했다. 올해 총 1만 5,000호를 대상으로 단열 보강, 창호 교체, 고효율 보일러 설치 등이 진행될 예정이다. 사업이 완료되면 가구당 연간 에너지 비용이 약 30% 절감될 것으로 기대된다. 정부는 2030년까지 노후 공공임대 18만호의 에너지 성능을 개선할 계획이다."},
+  {"id":6,"title":"과기정통부, AI 반도체 실증 인프라 5곳 신규 구축","date":"2025-03-14","ministry":"과학기술정보통신부","content":"과학기술정보통신부는 국산 AI 반도체의 상용화 검증을 지원하기 위해 전국 5개 지역에 실증 인프라를 신규 구축한다고 밝혔다. 데이터센터, 자율주행, 로봇, 의료영상, 스마트시티 등 분야별 실증환경이 마련될 예정이다. 정부는 국내 팹리스 기업이 글로벌 기업과 경쟁할 수 있도록 검증·평가 체계를 단계적으로 고도화한다. 또한 실증 결과를 공공·민간 수요와 연계해 초기 수요를 창출할 계획이다."},
+  {"id":7,"title":"기재부, 소상공인 부가세 납부기한 3개월 연장","date":"2025-03-17","ministry":"기획재정부","content":"기획재정부는 경기 둔화로 어려움을 겪는 소상공인을 지원하기 위해 부가가치세 납부기한을 3개월 연장하는 조치를 시행한다고 발표했다. 대상은 매출 8억원 이하 개인사업자 및 음식·숙박업 등 내수업종 소상공인 약 350만명이다. 별도의 신청 절차 없이 자동 적용되며, 가산세 부담도 면제된다. 정부는 향후 경기 흐름을 보아가며 추가 지원 방안도 검토할 계획이다."},
+  {"id":8,"title":"산업부, 친환경차 보급 250만대 달성을 위한 충전 인프라 확충","date":"2025-03-19","ministry":"산업통상자원부","content":"산업통상자원부는 2030년까지 친환경차 250만대 보급 목표를 달성하기 위해 충전 인프라를 대폭 확충한다고 밝혔다. 올해 안에 전기차 급속충전기 4,500기와 수소충전소 50기를 신규 구축할 예정이다. 특히 고속도로 휴게소와 공동주택 단지를 중심으로 접근성을 개선해 이용자 편의를 강화한다. 또한 충전요금 부담 완화를 위한 공공요금 할인 제도도 연말까지 연장된다."},
+  {"id":9,"title":"고용부, 산업안전보건 위반 사업장 일제 점검 실시","date":"2025-03-21","ministry":"고용노동부","content":"고용노동부는 봄철 해빙기 안전사고 예방을 위해 건설·제조업 사업장 1만 곳을 대상으로 일제 점검을 실시한다고 21일 밝혔다. 점검은 추락·붕괴·끼임 등 3대 사고 위험요인을 중심으로 4월 말까지 진행된다. 중대재해처벌법 위반 사항이 확인될 경우 즉시 작업중지 명령과 사법조치가 병행된다. 정부는 우수 사업장에는 산재예방시설 지원금 우대 혜택을 부여할 방침이다."},
+  {"id":10,"title":"국토부, 수도권 GTX-A 운정~서울역 구간 연내 개통","date":"2025-03-24","ministry":"국토교통부","content":"국토교통부는 수도권 광역급행철도(GTX) A노선의 운정~서울역 구간이 올해 12월 개통될 예정이라고 밝혔다. 개통 시 운정에서 서울역까지 이동시간이 기존 70분에서 22분으로 대폭 단축된다. 정부는 운영 안정화 기간을 거쳐 출퇴근 시간대 배차간격을 점진적으로 단축할 계획이다. 또한 환승 편의 향상을 위해 서울역과 연결되는 지하 환승통로 공사도 병행 추진한다."},
+  {"id":11,"title":"과기정통부, 디지털플랫폼정부 핵심서비스 30종 본격 시행","date":"2025-03-26","ministry":"과학기술정보통신부","content":"과학기술정보통신부는 디지털플랫폼정부 구현을 위한 핵심서비스 30종을 본격 시행한다고 26일 발표했다. 국민이 한 번의 인증으로 정부24, 홈택스, 건강보험 등 주요 공공서비스를 통합 이용할 수 있게 된다. 또한 AI 기반 민원처리 자동화로 민원 응답 시간이 평균 50% 단축될 것으로 기대된다. 정부는 연말까지 100종의 통합 서비스를 단계적으로 확대 제공할 계획이다."},
+  {"id":12,"title":"기재부, 2025년 외국인 직접투자 1분기 65억달러 신고","date":"2025-03-28","ministry":"기획재정부","content":"기획재정부는 2025년 1분기 외국인 직접투자(FDI) 신고액이 65억달러로 전년 동기 대비 8.5% 증가했다고 발표했다. 반도체, 이차전지, 바이오 등 첨단산업 분야의 투자 유치가 두드러졌다. 특히 미국과 유럽계 자본의 투자가 확대되며 양질의 일자리 창출이 기대된다. 정부는 외국인투자기업의 안정적 정착을 위한 지원 패키지를 4월 중 발표할 예정이다."},
+  {"id":13,"title":"산업부, 중소·중견기업 수출바우처 사업 4,000억원 규모 지원","date":"2025-03-31","ministry":"산업통상자원부","content":"산업통상자원부는 중소·중견기업의 글로벌 시장 진출을 지원하기 위해 올해 수출바우처 사업을 4,000억원 규모로 운영한다고 밝혔다. 1만개 이상 기업이 마케팅, 통·번역, 인증 등 13개 분야 서비스를 자율적으로 활용할 수 있다. 특히 신흥시장 진출 기업에는 우대 가점이 부여된다. 신청은 수출바우처 통합관리시스템에서 4월 중 진행된다."},
+  {"id":14,"title":"고용부, 외국인력 신규 도입 규모 16만5,000명 확정","date":"2025-04-02","ministry":"고용노동부","content":"고용노동부는 2025년 비전문 외국인력(E-9 비자) 도입 규모를 16만 5,000명으로 확정했다고 발표했다. 제조업 9만명, 농축산업 1만 2,000명, 서비스업 1만 5,000명 등 산업별 인력난 해소에 초점을 맞췄다. 특히 음식점업과 호텔업이 신규 허용 업종으로 추가되었다. 정부는 외국인 근로자 권익 보호를 위한 사업장 지도점검도 강화할 방침이다."},
+  {"id":15,"title":"국토부, 1기 신도시 재건축 선도지구 13곳 본격 추진","date":"2025-04-04","ministry":"국토교통부","content":"국토교통부는 1기 신도시 재건축 선도지구 13곳에 대한 정비계획 수립을 본격 추진한다고 4일 밝혔다. 분당, 일산, 평촌, 산본, 중동 등 5개 신도시에서 총 3만 6,000가구 규모의 재건축이 진행된다. 정부는 용적률 상향과 인허가 신속 처리 등 제도적 지원을 통해 사업 속도를 높일 계획이다. 또한 이주 수요를 고려해 인근 지역의 임대주택 공급도 함께 확대한다."},
+  {"id":16,"title":"과기정통부, 양자컴퓨터 1,000큐비트급 국산화 로드맵 발표","date":"2025-04-07","ministry":"과학기술정보통신부","content":"과학기술정보통신부는 2030년까지 1,000큐비트급 양자컴퓨터를 국산화하는 로드맵을 발표했다. 정부는 향후 5년간 총 9,960억원을 투입해 양자 하드웨어, 소프트웨어, 응용 분야를 종합적으로 육성한다. 양자컴퓨팅 활용 가능성이 높은 신약개발, 금융, 물류 등 산업과의 융합 실증도 병행 추진된다. 과기정통부는 양자 인재 양성을 위해 대학원 특화 트랙도 신설할 계획이다."},
+  {"id":17,"title":"기재부, 공공기관 혁신가이드라인 개정안 시행","date":"2025-04-09","ministry":"기획재정부","content":"기획재정부는 공공기관의 자율·책임 경영 강화를 골자로 한 혁신가이드라인 개정안을 4월부터 시행한다고 발표했다. 기관별 핵심사업 중심으로 경영평가 지표가 단순화되고, 사회적 책임 항목도 합리화된다. 또한 우수 공공기관에 대한 자율성 확대와 인센티브 부여 방안이 새로 도입된다. 정부는 공공기관이 국민이 체감하는 성과 창출에 집중할 수 있도록 제도를 지속 개선할 계획이다."},
+  {"id":18,"title":"산업부, 원전 수출 1호 체코사업 본계약 체결","date":"2025-04-11","ministry":"산업통상자원부","content":"산업통상자원부는 한국수력원자력이 체코 두코바니 원전 신규 건설사업 본계약을 체결했다고 밝혔다. 사업 규모는 26조원으로 한국형 원전(APR1000) 2기를 2036년까지 건설하는 내용이다. 이번 계약은 우리나라가 2009년 UAE 이후 16년 만에 성사시킨 원전 수출 성과다. 정부는 후속 시장으로 폴란드, 네덜란드, 영국 등의 원전 사업 수주에도 적극 나설 방침이다."},
+  {"id":19,"title":"고용부, 5월부터 육아휴직 급여 상한 250만원으로 인상","date":"2025-04-14","ministry":"고용노동부","content":"고용노동부는 5월 1일부터 육아휴직 급여 상한액을 월 150만원에서 250만원으로 인상한다고 발표했다. 휴직 첫 3개월에는 통상임금의 100%(상한 250만원)가 지급되며, 이후에도 단계적 지급체계가 적용된다. 또한 부모가 함께 육아휴직을 사용하는 경우 추가 인센티브가 부여된다. 정부는 일·가정 양립을 통한 저출생 극복 노력을 한층 강화할 계획이다."},
+  {"id":20,"title":"국토부, 전세사기 피해자 지원 특별법 시행 1년 성과 발표","date":"2025-04-16","ministry":"국토교통부","content":"국토교통부는 전세사기 피해자 지원 특별법 시행 1년을 맞아 총 2만 4,000명의 피해자 지원을 완료했다고 밝혔다. 정부는 우선매수권 행사, 공공임대 이주, 저리 대출 등 다양한 지원책을 통해 피해 회복을 도왔다. 특히 경매 절차에서 피해자 보호를 강화하기 위한 제도 개선이 추가로 추진된다. 향후 전세사기 예방을 위해 임대차 정보 공시제도도 확대 적용된다."},
+  {"id":21,"title":"과기정통부, OTT 플랫폼 글로벌 진출 종합지원 전략 발표","date":"2025-04-18","ministry":"과학기술정보통신부","content":"과학기술정보통신부는 K-콘텐츠와 국내 OTT 플랫폼의 동반 글로벌 진출을 위한 종합지원 전략을 발표했다. 정부는 해외 통신사·플랫폼과의 제휴를 지원하고, 다국어 자막·더빙 제작비를 보조한다. 또한 콘텐츠 제작사의 해외 마케팅과 현지 법인 설립도 패키지로 지원할 예정이다. 이를 통해 2027년까지 K-콘텐츠 수출액 200억달러 달성을 목표로 한다."},
+  {"id":22,"title":"기재부, 적극행정 우수공무원 90명 선정·포상","date":"2025-04-21","ministry":"기획재정부","content":"기획재정부는 국민 체감 성과를 창출한 적극행정 우수공무원 90명을 선정해 포상한다고 밝혔다. 이번 포상은 경제정책, 예산집행, 세제운영 등 다양한 분야에서 혁신 사례를 만들어낸 공무원이 대상이다. 우수 사례는 다른 부처에 전파해 정부 전반의 적극행정 문화 확산을 도모한다. 또한 포상 공무원에게는 특별승진과 해외연수 기회 등이 부여된다."},
+  {"id":23,"title":"산업부, 첨단전략산업 특화단지 7곳 추가 지정","date":"2025-04-23","ministry":"산업통상자원부","content":"산업통상자원부는 반도체·이차전지·디스플레이·바이오 등 첨단전략산업 특화단지 7곳을 추가 지정한다고 발표했다. 신규 지정 단지에는 인허가 패스트트랙, 용적률 완화, 전력·용수 인프라 우선 공급 등의 혜택이 제공된다. 정부는 향후 5년간 총 380조원의 민간 투자가 단지 내에서 이뤄질 것으로 전망했다. 이를 통해 약 14만개의 양질의 일자리가 창출될 것으로 기대된다."},
+  {"id":24,"title":"고용부, 중대재해 사망사고 작년 동기 대비 12.4% 감소","date":"2025-04-25","ministry":"고용노동부","content":"고용노동부는 2025년 1분기 중대재해 사망자 수가 117명으로 전년 동기 대비 12.4% 감소했다고 발표했다. 건설업과 제조업 모두 사망자 수가 줄었으며, 특히 50인 미만 사업장의 감소세가 두드러졌다. 정부는 위험성평가 기반 자율 안전관리 체계 정착이 효과를 나타낸 것으로 평가했다. 다만 여전히 추락 사고가 가장 많은 만큼 관련 안전수칙 점검을 강화할 계획이다."},
+  {"id":25,"title":"국토부, 도심항공교통(UAM) 상용화 실증사업 1단계 완료","date":"2025-04-28","ministry":"국토교통부","content":"국토교통부는 도심항공교통(UAM) 상용화를 위한 그랜드챌린지 1단계 실증사업을 성공적으로 마무리했다고 밝혔다. 이번 실증에서는 기체 안전성, 교통관리시스템, 버티포트 운영 등 핵심 요소가 종합 검증됐다. 2단계는 수도권 도심 노선에서 진행되며, 2026년 상용 서비스 개시를 목표로 한다. 정부는 UAM 산업 생태계 조성을 위한 인증·면허 제도도 연내 정비할 계획이다."},
+  {"id":26,"title":"과기정통부, 사이버보안 전문인력 1만명 양성 추진","date":"2025-04-29","ministry":"과학기술정보통신부","content":"과학기술정보통신부는 2027년까지 사이버보안 전문인력 1만명 양성을 목표로 종합 지원 방안을 추진한다고 밝혔다. 대학·대학원 정보보호 특성화 과정을 확대하고, 재직자를 위한 실무 교육 프로그램도 신설된다. 또한 화이트해커 양성을 위한 모의훈련장(사이버레인지) 구축이 본격화된다. 정부는 산업계 수요에 부합하는 실전형 인재를 지속 공급할 방침이다."},
+  {"id":27,"title":"기재부, 공공조달 혁신서비스 도입 상반기 30종 확대","date":"2025-04-29","ministry":"기획재정부","content":"기획재정부는 공공조달 혁신제품 지정제도를 통해 상반기에만 30종의 혁신서비스를 신규 도입한다고 밝혔다. AI 기반 민원응대 서비스, 친환경 청소·관리 서비스, 스마트 보안 솔루션 등이 포함된다. 혁신제품으로 지정되면 수의계약과 시범구매 등의 혜택이 부여된다. 정부는 공공시장을 통한 혁신기업의 초기 매출 창출을 적극 뒷받침할 계획이다."},
+  {"id":28,"title":"산업부, 5월부터 산업용 전기요금 평균 4.5% 조정","date":"2025-04-30","ministry":"산업통상자원부","content":"산업통상자원부는 5월 1일부터 산업용 전기요금을 평균 4.5% 인상한다고 발표했다. 이번 조정은 한국전력의 누적 적자를 해소하고 전력 수급 안정성을 확보하기 위한 조치다. 인상은 대용량 사용자 중심으로 적용되며, 중소기업과 농사용 요금은 동결된다. 정부는 에너지 효율 향상을 위한 지원 사업도 병행해 산업계 부담을 완화할 계획이다."},
+  {"id":29,"title":"고용부, 직업훈련 K-디지털 트레이닝 2만명 신규 모집","date":"2025-04-30","ministry":"고용노동부","content":"고용노동부는 청년·구직자를 위한 K-디지털 트레이닝 신규 훈련생 2만명을 모집한다고 밝혔다. AI, 클라우드, 빅데이터, 사이버보안 등 신산업 분야 60여개 과정이 운영된다. 훈련생에게는 훈련비 전액과 월 최대 31만 6,000원의 훈련수당이 지급된다. 정부는 훈련 수료 후 6개월 내 취업률 70% 달성을 목표로 기업 연계도 강화할 계획이다."},
+  {"id":30,"title":"국토부, 공항 인프라 확충에 4조 5,000억원 투자","date":"2025-04-30","ministry":"국토교통부","content":"국토교통부는 인천공항 4단계 확장사업을 비롯해 가덕도신공항, 대구경북통합신공항 등에 올해 총 4조 5,000억원을 투자한다고 발표했다. 인천공항은 연간 여객 처리능력이 1억 600만명으로 늘어나 세계 최상위권 공항으로 도약하게 된다. 가덕도신공항은 2029년 개항을 목표로 부지 조성공사가 본격화된다. 정부는 항공 수요 증가에 선제적으로 대응해 글로벌 항공 허브 경쟁력을 강화할 계획이다."}
+]
+  </script>
+
+  <div id="modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal" id="modalBox">
+      <button class="modal-close" id="modalClose" aria-label="닫기">×</button>
+      <div class="modal-meta">
+        <span class="badge" id="mMinistry"></span>
+        <span class="date" id="mDate"></span>
+      </div>
+      <h2 class="modal-title" id="mTitle"></h2>
+      <div class="modal-content" id="mContent"></div>
+    </div>
+  </div>
+
+  <div id="reportModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal modal-wide">
+      <button class="modal-close" id="reportClose" aria-label="닫기">×</button>
+      <h2 class="modal-title" style="margin-bottom: 8px;">보도자료 요약 리포트</h2>
+      <div id="reportPeriod" style="font-size: 13px; color: var(--text-sub); margin-bottom: 22px;"></div>
+
+      <section class="report-section">
+        <div class="summary-grid" id="reportSummary"></div>
+      </section>
+
+      <section class="report-section">
+        <h3 class="report-h">부처별 보도자료 건수</h3>
+        <div id="reportChart"></div>
+      </section>
+
+      <section class="report-section">
+        <h3 class="report-h">주요 키워드 (상위 15개)</h3>
+        <div class="kw-cloud" id="reportKeywords"></div>
+      </section>
+
+      <section class="report-section">
+        <h3 class="report-h">핵심 보도자료 3건</h3>
+        <div id="reportTop"></div>
+      </section>
+
+      <div class="report-actions">
+        <button class="btn" id="downloadMdBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          마크다운 다운로드
+        </button>
+        <button class="btn secondary" id="downloadPdfBtn" type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <path d="M9 13h6M9 17h4"/>
+          </svg>
+          PDF 다운로드
+        </button>
+        <button class="btn ghost" id="reportCloseBtn" type="button">닫기</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const state = {
+    articles: [],
+    ministry: 'all',
+    query: ''
+  };
+
+  const $list = document.getElementById('list');
+  const $filters = document.getElementById('filters');
+  const $count = document.getElementById('count');
+  const $search = document.getElementById('search');
+  const $empty = document.getElementById('empty');
+  const $loading = document.getElementById('loading');
+  const $modal = document.getElementById('modal');
+  const $modalBox = document.getElementById('modalBox');
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => (
+      {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]
+    ));
+  }
+
+  function formatDate(d) {
+    const [y, m, day] = d.split('-');
+    return `${y}.${m}.${day}`;
+  }
+
+  function render() {
+    const q = state.query.trim().toLowerCase();
+    const filtered = state.articles.filter(a => {
+      if (state.ministry !== 'all' && a.ministry !== state.ministry) return false;
+      if (!q) return true;
+      return (
+        a.title.toLowerCase().includes(q) ||
+        a.content.toLowerCase().includes(q) ||
+        a.ministry.toLowerCase().includes(q)
+      );
+    });
+
+    $count.textContent = `총 ${filtered.length}건`;
+
+    if (filtered.length === 0) {
+      $list.innerHTML = '';
+      $empty.style.display = 'block';
+      return;
+    }
+    $empty.style.display = 'none';
+
+    $list.innerHTML = filtered.map(a => `
+      <article class="card" data-id="${a.id}">
+        <div class="card-header">
+          <span class="badge">${escapeHtml(a.ministry)}</span>
+          <span class="date">${formatDate(a.date)}</span>
+        </div>
+        <h3 class="card-title">${escapeHtml(a.title)}</h3>
+        <p class="card-body">${escapeHtml(a.content)}</p>
+      </article>
+    `).join('');
+
+    $list.querySelectorAll('.card').forEach(el => {
+      el.addEventListener('click', () => openModal(Number(el.dataset.id)));
+    });
+  }
+
+  function buildFilters() {
+    const ministries = Array.from(new Set(state.articles.map(a => a.ministry))).sort();
+    const items = [{ key: 'all', label: '전체' }]
+      .concat(ministries.map(m => ({ key: m, label: m })));
+
+    $filters.innerHTML = items.map(it => `
+      <button class="chip ${state.ministry === it.key ? 'active' : ''}" data-key="${escapeHtml(it.key)}">
+        ${escapeHtml(it.label)}
+      </button>
+    `).join('');
+
+    $filters.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.ministry = btn.dataset.key;
+        $filters.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b === btn));
+        render();
+      });
+    });
+  }
+
+  function openModal(id) {
+    const a = state.articles.find(x => x.id === id);
+    if (!a) return;
+    document.getElementById('mMinistry').textContent = a.ministry;
+    document.getElementById('mDate').textContent = formatDate(a.date);
+    document.getElementById('mTitle').textContent = a.title;
+    document.getElementById('mContent').textContent = a.content;
+    $modal.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeModal() {
+    $modal.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('modalClose').addEventListener('click', closeModal);
+  $modal.addEventListener('click', e => { if (e.target === $modal) closeModal(); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeModal(); closeReport(); }
+  });
+
+  let searchTimer;
+  $search.addEventListener('input', e => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      state.query = e.target.value;
+      render();
+    }, 120);
+  });
+
+  // ===== Report generation =====
+  const STOPWORDS = new Set([
+    '있다','없다','이다','한다','된다','되었다','했다','됐다','밝혔다','발표했다','전했다',
+    '있다고','한다고','된다고','했다고','됐다고','밝혔다고','발표했다고',
+    '계획이다','방침이다','예정이다','전망이다','기대된다','기대된다고',
+    '위해','통해','대한','대해','대상으로','중심으로','관련','관련해','관련한',
+    '이번','올해','지난','금년','내년','향후','이후','이전','당시','현재',
+    '정부','부처','부서','당국','관계자','국민','지역','국내','해외','국가',
+    '그리고','또한','특히','다만','한편','아울러','따라서','이에','이를','이는',
+    '등을','등의','등에','등이','등은','등도','등과','등에서','등으로','등은',
+    '및','등','약','총','수','때','분','곳','일','월','년','명','만','개','개의',
+    '대비','이상','이하','미만','초과','전년','동기','연간','월간','일간',
+    '높은','낮은','많은','적은','크게','작게','보다','많아','늘어','확대','강화',
+    '추진','시행','지원','발표','검토','마련','구축','실시','진행','완료','개시'
+  ]);
+
+  // 한국어 후행 조사·어미를 가볍게 제거해 키워드 정규화
+  function normalize(token) {
+    const post2 = ['에서는','에서도','으로서','으로써','이라는','라는','으로는','이라며','라며','이라고','라고'];
+    const post1 = ['에서','으로','에는','에도','부터','까지','에게','이라','이며','이고','이다','한다','된다','되며','하며','하고','되어','되고','했다','됐다','한다고','한다는'];
+    const tail = ['은','는','이','가','을','를','의','에','도','와','과','로','만','뿐','요','다','함'];
+    for (const p of post2) if (token.length > p.length + 1 && token.endsWith(p)) return token.slice(0, -p.length);
+    for (const p of post1) if (token.length > p.length + 1 && token.endsWith(p)) return token.slice(0, -p.length);
+    for (const t of tail) if (token.length > 2 && token.endsWith(t)) return token.slice(0, -1);
+    return token;
+  }
+
+  function tokenize(text) {
+    return text
+      .replace(/[^가-힣A-Za-z0-9 ]+/g, ' ')
+      .split(/\s+/)
+      .map(w => w.trim())
+      .filter(w => w.length >= 2)
+      .map(normalize)
+      .filter(w => w.length >= 2)
+      .filter(w => !STOPWORDS.has(w))
+      .filter(w => !/^\d+$/.test(w));
+  }
+
+  function getFiltered() {
+    const q = state.query.trim().toLowerCase();
+    return state.articles.filter(a => {
+      if (state.ministry !== 'all' && a.ministry !== state.ministry) return false;
+      if (!q) return true;
+      return a.title.toLowerCase().includes(q) ||
+             a.content.toLowerCase().includes(q) ||
+             a.ministry.toLowerCase().includes(q);
+    });
+  }
+
+  function buildReport(items) {
+    const ministryCount = {};
+    items.forEach(a => { ministryCount[a.ministry] = (ministryCount[a.ministry] || 0) + 1; });
+    const ministries = Object.entries(ministryCount).sort((a,b) => b[1] - a[1]);
+
+    const freq = {};
+    items.forEach(a => {
+      tokenize(a.title + ' ' + a.content).forEach(w => {
+        freq[w] = (freq[w] || 0) + 1;
+      });
+    });
+    const keywords = Object.entries(freq)
+      .filter(([, c]) => c >= 2)
+      .sort((a,b) => b[1] - a[1])
+      .slice(0, 15);
+
+    const topKeySet = new Set(keywords.slice(0, 10).map(([k]) => k));
+    const scored = items.map(a => {
+      const tokens = tokenize(a.title + ' ' + a.content);
+      let score = 0;
+      tokens.forEach(t => { if (topKeySet.has(t)) score++; });
+      return { article: a, score };
+    });
+    scored.sort((x, y) => y.score - x.score || y.article.date.localeCompare(x.article.date));
+    const top3 = scored.slice(0, 3).map(s => s.article);
+
+    const dates = items.map(a => a.date).sort();
+    const period = items.length
+      ? { from: dates[0], to: dates[dates.length - 1] }
+      : { from: '-', to: '-' };
+
+    return { items, ministries, keywords, top3, period };
+  }
+
+  function renderReport(report) {
+    document.getElementById('reportPeriod').textContent =
+      report.items.length
+        ? `분석 기간: ${formatDate(report.period.from)} ~ ${formatDate(report.period.to)}`
+        : '표시할 보도자료가 없습니다.';
+
+    document.getElementById('reportSummary').innerHTML = `
+      <div class="summary-card">
+        <div class="summary-num">${report.items.length}</div>
+        <div class="summary-lbl">보도자료</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-num">${report.ministries.length}</div>
+        <div class="summary-lbl">부처</div>
+      </div>
+      <div class="summary-card">
+        <div class="summary-num">${report.keywords.length}</div>
+        <div class="summary-lbl">주요 키워드</div>
+      </div>
+    `;
+
+    const maxCount = report.ministries.length ? report.ministries[0][1] : 1;
+    document.getElementById('reportChart').innerHTML = report.ministries.map(([m, c]) => {
+      const w = Math.max(4, (c / maxCount) * 100);
+      return `
+        <div class="chart-row">
+          <div class="chart-label">${escapeHtml(m)}</div>
+          <div class="chart-track"><div class="chart-fill" style="width:${w}%"></div></div>
+          <div class="chart-val">${c}</div>
+        </div>
+      `;
+    }).join('') || '<div style="color:var(--text-sub);font-size:13px">데이터 없음</div>';
+
+    document.getElementById('reportKeywords').innerHTML = report.keywords.map(([k, c]) =>
+      `<span class="kw-pill">${escapeHtml(k)}<span class="ct">${c}</span></span>`
+    ).join('') || '<div style="color:var(--text-sub);font-size:13px">반복 출현 키워드 없음</div>';
+
+    document.getElementById('reportTop').innerHTML = report.top3.map((a, i) => `
+      <div class="top-item">
+        <div class="top-item-head">
+          <span class="rank-badge">${i + 1}</span>
+          <span class="badge">${escapeHtml(a.ministry)}</span>
+          <span class="date">${formatDate(a.date)}</span>
+        </div>
+        <div class="top-item-title">${escapeHtml(a.title)}</div>
+        <div class="top-item-body">${escapeHtml(a.content)}</div>
+      </div>
+    `).join('') || '<div style="color:var(--text-sub);font-size:13px">데이터 없음</div>';
+  }
+
+  function reportToMarkdown(report) {
+    const lines = [];
+    lines.push('# 정책브리핑 보도자료 요약 리포트');
+    lines.push('');
+    lines.push(`- 생성일: ${new Date().toISOString().slice(0, 10)}`);
+    if (report.items.length) {
+      lines.push(`- 분석 기간: ${report.period.from} ~ ${report.period.to}`);
+    }
+    lines.push(`- 분석 보도자료: ${report.items.length}건`);
+    lines.push(`- 분석 부처: ${report.ministries.length}개`);
+    lines.push('');
+
+    lines.push('## 부처별 보도자료 건수');
+    lines.push('');
+    lines.push('| 부처 | 건수 |');
+    lines.push('| --- | ---: |');
+    report.ministries.forEach(([m, c]) => lines.push(`| ${m} | ${c} |`));
+    lines.push('');
+
+    lines.push('## 주요 키워드 (상위 15개)');
+    lines.push('');
+    lines.push('| 순위 | 키워드 | 빈도 |');
+    lines.push('| ---: | --- | ---: |');
+    report.keywords.forEach(([k, c], i) => lines.push(`| ${i + 1} | ${k} | ${c} |`));
+    if (!report.keywords.length) lines.push('| - | (반복 출현 키워드 없음) | - |');
+    lines.push('');
+
+    lines.push('## 핵심 보도자료 3건');
+    lines.push('');
+    report.top3.forEach((a, i) => {
+      lines.push(`### ${i + 1}. ${a.title}`);
+      lines.push('');
+      lines.push(`- **부처**: ${a.ministry}`);
+      lines.push(`- **일자**: ${a.date}`);
+      lines.push('');
+      lines.push(a.content);
+      lines.push('');
+    });
+
+    return lines.join('\n');
+  }
+
+  function downloadMarkdown(text) {
+    const blob = new Blob([text], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `policy-report-${ts}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function buildPrintHtml(report) {
+    const today = new Date().toISOString().slice(0, 10);
+    const period = report.items.length
+      ? `${report.period.from} ~ ${report.period.to}`
+      : '-';
+    const maxCount = report.ministries.length ? report.ministries[0][1] : 1;
+
+    const summary = `
+      <div class="psum">
+        <div><b>${report.items.length}</b><span>보도자료</span></div>
+        <div><b>${report.ministries.length}</b><span>부처</span></div>
+        <div><b>${report.keywords.length}</b><span>주요 키워드</span></div>
+      </div>`;
+
+    const chartRows = report.ministries.map(([m, c]) => {
+      const w = Math.max(4, (c / maxCount) * 100);
+      return `<div class="prow">
+        <div class="plbl">${escapeHtml(m)}</div>
+        <div class="ptrack"><div class="pfill" style="width:${w}%"></div></div>
+        <div class="pval">${c}</div>
+      </div>`;
+    }).join('') || '<div class="empty">데이터 없음</div>';
+
+    const kwHtml = report.keywords.map(([k, c]) =>
+      `<span class="ppill">${escapeHtml(k)} <em>${c}</em></span>`
+    ).join('') || '<div class="empty">반복 출현 키워드 없음</div>';
+
+    const topHtml = report.top3.map((a, i) => `
+      <div class="ptop">
+        <div class="ptop-h">
+          <span class="prank">${i + 1}</span>
+          <span class="pbadge">${escapeHtml(a.ministry)}</span>
+          <span class="pdate">${formatDate(a.date)}</span>
+        </div>
+        <div class="ptop-t">${escapeHtml(a.title)}</div>
+        <div class="ptop-b">${escapeHtml(a.content)}</div>
+      </div>
+    `).join('') || '<div class="empty">데이터 없음</div>';
+
+    return `<!doctype html>
+<html lang="ko"><head><meta charset="utf-8" />
+<title>정책브리핑 보도자료 요약 리포트</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo",
+                 "Helvetica Neue", "Malgun Gothic", sans-serif;
+    color: #111827; line-height: 1.55; font-size: 12px;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .meta { color: #6b7280; font-size: 11px; margin-bottom: 18px; }
+  h2 { font-size: 13px; margin: 22px 0 10px; padding-bottom: 6px; border-bottom: 1px solid #e5e7eb; }
+  .psum { display: flex; gap: 8px; margin-bottom: 4px; }
+  .psum > div {
+    flex: 1; background: #f6f7f9; border-radius: 8px; padding: 10px;
+    text-align: center;
+  }
+  .psum b { display: block; font-size: 18px; color: #2563eb; }
+  .psum span { font-size: 10px; color: #6b7280; }
+  .prow {
+    display: grid; grid-template-columns: 130px 1fr 32px;
+    gap: 8px; align-items: center; margin-bottom: 5px; font-size: 11px;
+  }
+  .ptrack { height: 14px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+  .pfill { height: 100%; background: #2563eb; border-radius: 4px; }
+  .pval { text-align: right; color: #6b7280; }
+  .ppill {
+    display: inline-block; padding: 3px 8px; margin: 0 4px 4px 0;
+    background: #eff6ff; color: #2563eb; border-radius: 999px; font-size: 10px;
+  }
+  .ppill em { color: #6b7280; font-style: normal; }
+  .ptop {
+    background: #f6f7f9; border-radius: 8px; padding: 10px 12px;
+    margin-bottom: 8px; page-break-inside: avoid;
+  }
+  .ptop-h { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 4px; }
+  .prank {
+    width: 18px; height: 18px; border-radius: 50%; background: #2563eb; color: #fff;
+    font-size: 10px; font-weight: 700; display: inline-flex;
+    align-items: center; justify-content: center;
+  }
+  .pbadge {
+    background: #eff6ff; color: #2563eb; padding: 2px 8px;
+    border-radius: 999px; font-size: 10px;
+  }
+  .pdate { color: #6b7280; font-size: 10px; }
+  .ptop-t { font-size: 12px; font-weight: 600; margin: 4px 0; }
+  .ptop-b { font-size: 11px; color: #374151; line-height: 1.6; }
+  .empty { color: #6b7280; font-size: 11px; }
+</style></head><body>
+  <h1>정책브리핑 보도자료 요약 리포트</h1>
+  <div class="meta">생성일: ${today} · 분석 기간: ${period} · 분석 부처: ${report.ministries.length}개</div>
+  ${summary}
+  <h2>부처별 보도자료 건수</h2>
+  ${chartRows}
+  <h2>주요 키워드 (상위 15개)</h2>
+  ${kwHtml}
+  <h2>핵심 보도자료 3건</h2>
+  ${topHtml}
+</body></html>`;
+  }
+
+  function downloadPDF(report) {
+    const html = buildPrintHtml(report);
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(iframe);
+
+    const cleanup = () => {
+      setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 1000);
+    };
+
+    iframe.onload = () => {
+      try {
+        iframe.contentWindow.focus();
+        iframe.contentWindow.print();
+      } catch (err) {
+        alert('PDF 인쇄 대화상자를 열 수 없습니다.\n브라우저의 인쇄 기능에서 "PDF로 저장"을 선택해 주세요.\n\n원인: ' + err.message);
+      }
+      cleanup();
+    };
+
+    const doc = iframe.contentDocument || iframe.contentWindow.document;
+    doc.open();
+    doc.write(html);
+    doc.close();
+  }
+
+  let currentReport = null;
+  const $reportModal = document.getElementById('reportModal');
+
+  function openReport() {
+    const items = getFiltered();
+    currentReport = buildReport(items);
+    renderReport(currentReport);
+    $reportModal.classList.add('show');
+    document.body.style.overflow = 'hidden';
+  }
+  function closeReport() {
+    $reportModal.classList.remove('show');
+    document.body.style.overflow = '';
+  }
+
+  document.getElementById('reportBtn').addEventListener('click', openReport);
+  document.getElementById('reportClose').addEventListener('click', closeReport);
+  document.getElementById('reportCloseBtn').addEventListener('click', closeReport);
+  $reportModal.addEventListener('click', e => { if (e.target === $reportModal) closeReport(); });
+  document.getElementById('downloadMdBtn').addEventListener('click', () => {
+    if (!currentReport) return;
+    downloadMarkdown(reportToMarkdown(currentReport));
+  });
+  document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+    if (!currentReport) return;
+    downloadPDF(currentReport);
+  });
+
+  function bootFromInline() {
+    try {
+      const raw = document.getElementById('bootstrap-data').textContent;
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function boot(data) {
+    state.articles = data.slice().sort((a, b) => b.date.localeCompare(a.date));
+    $loading.style.display = 'none';
+    buildFilters();
+    render();
+  }
+
+  // 1) 실서버에서 열린 경우 articles.json을 우선 시도
+  // 2) base URL이 없는 환경(샌드박스 iframe 등)이거나 fetch 실패 시 인라인 데이터로 폴백
+  let fetched = false;
+  try {
+    fetch('articles.json')
+      .then(r => {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      })
+      .then(data => { fetched = true; boot(data); })
+      .catch(() => { if (!fetched) { const d = bootFromInline(); if (d) boot(d); } });
+  } catch (_) {
+    const d = bootFromInline();
+    if (d) boot(d);
+  }
+
+  // fetch가 동기적으로 throw하지 않더라도 base URL 누락은 비동기 reject로 잡힘 — 위 catch에서 처리됨
+})();
+</script>
+</body>
+</html>
